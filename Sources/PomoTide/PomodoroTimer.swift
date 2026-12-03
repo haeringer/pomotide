@@ -16,7 +16,8 @@ enum Phase: Equatable {
     var isBreak: Bool { self == .shortBreak || self == .longBreak }
 }
 
-/// The Pomodoro cycle. Focus and breaks follow each other automatically until stopped.
+/// The Pomodoro cycle. Focus and breaks follow each other until stopped; each can either start
+/// automatically or wait paused for the user.
 ///
 /// The time arithmetic lives in `PhaseClock`. A 1 Hz UI timer only runs while a phase is active.
 @MainActor
@@ -185,7 +186,7 @@ final class PomodoroTimer {
 
     // MARK: Cycle
 
-    private func enter(_ next: Phase, chime: Bool = true) {
+    private func enter(_ next: Phase, chime: Bool = true, autoStart: Bool = true) {
         let previous = phase
         phase = next
         let minutes = switch next {
@@ -207,6 +208,17 @@ final class PomodoroTimer {
             if next == .focus { tickFadeIn = 6 }
         }
         endFadeOut()
+        guard autoStart else {
+            // The new phase waits at its full length until the user starts it.
+            phaseClock.pause(at: now)
+            Log.timer.info("\(next.title, privacy: .public) waits to be started")
+            stopClock()
+            ticker.stop()
+            breakSound.stop()
+            players.forEach { $0.pause() }
+            focus.set(false)
+            return
+        }
         applyEffects(tickFadeIn: tickFadeIn)
     }
 
@@ -215,7 +227,9 @@ final class PomodoroTimer {
         let (next, done) = phase.next(completed: completed, completedFocus: completedFocus,
                                       longBreakEvery: settings.longBreakEnabled ? settings.longBreakEvery : nil)
         completedFocus = done
-        enter(next, chime: completed)
+        // Skipping always starts the next phase; only a phase that ran out may wait.
+        let autoStart = !completed || (next.isBreak ? settings.autoStartBreaks : settings.autoStartFocus)
+        enter(next, chime: completed, autoStart: autoStart)
     }
 
     private func applyEffects(tickFadeIn: TimeInterval = 0) {

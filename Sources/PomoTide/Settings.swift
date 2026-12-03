@@ -69,6 +69,10 @@ final class Settings {
     var longBreakEnabled: Bool { didSet { defaults.set(longBreakEnabled, forKey: "longBreakEnabled") } }
     var longBreakMinutes: Int { didSet { defaults.set(longBreakMinutes, forKey: "longBreakMinutes") } }
     var longBreakEvery: Int { didSet { defaults.set(longBreakEvery, forKey: "longBreakEvery") } }
+    /// Off: when focus ends, the break waits paused until the user starts it.
+    var autoStartBreaks: Bool { didSet { defaults.set(autoStartBreaks, forKey: "autoStartBreaks") } }
+    /// Off: when a break ends, the next focus waits paused until the user starts it.
+    var autoStartFocus: Bool { didSet { defaults.set(autoStartFocus, forKey: "autoStartFocus") } }
 
     var tickSound: TickSound { didSet { defaults.set(tickSound.rawValue, forKey: "tickSound") } }
     var tickVolume: Double { didSet { defaults.set(tickVolume, forKey: "tickVolume") } }
@@ -99,6 +103,8 @@ final class Settings {
             "longBreakEnabled": false,
             "longBreakMinutes": 15,
             "longBreakEvery": 4,
+            "autoStartBreaks": true,
+            "autoStartFocus": true,
             "tickSound": TickSound.wallClock.rawValue,
             "tickVolume": 0.5,
             "musicPlaylist": "",
@@ -120,6 +126,8 @@ final class Settings {
         longBreakEnabled = defaults.bool(forKey: "longBreakEnabled")
         longBreakMinutes = defaults.integer(forKey: "longBreakMinutes")
         longBreakEvery = defaults.integer(forKey: "longBreakEvery")
+        autoStartBreaks = defaults.bool(forKey: "autoStartBreaks")
+        autoStartFocus = defaults.bool(forKey: "autoStartFocus")
         tickSound = TickSound(rawValue: defaults.string(forKey: "tickSound") ?? "") ?? .wallClock
         tickVolume = defaults.double(forKey: "tickVolume")
         musicPlaylist = defaults.string(forKey: "musicPlaylist") ?? ""

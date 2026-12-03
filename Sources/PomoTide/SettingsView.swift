@@ -26,6 +26,8 @@ struct SettingsView: View {
                 Section("Timer") {
                     MinutesStepper(title: "Focus", value: $settings.focusMinutes, range: 1...120)
                     MinutesStepper(title: "Break", value: $settings.breakMinutes, range: 1...60)
+                    Toggle("Start breaks automatically", isOn: $settings.autoStartBreaks)
+                    Toggle("Start focus automatically", isOn: $settings.autoStartFocus)
                     Toggle("Long break", isOn: $settings.longBreakEnabled)
                     if settings.longBreakEnabled {
                         MinutesStepper(title: "Long break", value: $settings.longBreakMinutes, range: 1...60)
