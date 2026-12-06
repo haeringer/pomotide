@@ -1,15 +1,22 @@
 import SwiftUI
 
+/// Which page the popover shows; shared with the menu bar item's right-click menu.
+@MainActor
+@Observable
+final class PopoverNavigation {
+    var showSettings = false
+}
+
 struct PopoverView: View {
     @Environment(PomodoroTimer.self) private var timer
-    @State private var showSettings = false
+    @Environment(PopoverNavigation.self) private var navigation
 
     var body: some View {
         Group {
-            if showSettings {
-                SettingsView(close: { showSettings = false })
+            if navigation.showSettings {
+                SettingsView(close: { navigation.showSettings = false })
             } else {
-                TimerView(openSettings: { showSettings = true })
+                TimerView(openSettings: { navigation.showSettings = true })
             }
         }
         .frame(width: 300)
@@ -31,20 +38,17 @@ struct TimerView: View {
                 if settings.longBreakEnabled {
                     RoundDots(done: timer.completedFocus, total: settings.longBreakEvery)
                 }
-                Menu {
-                    Button("Settings…", action: openSettings)
-                    Button("About PomoTide", action: Self.showAbout)
-                    Button("Quit PomoTide") { NSApp.terminate(nil) }
-                } label: {
+                // A menu here closed again right after the first click inside the popover,
+                // so the gear opens the settings directly. About and Quit are in the settings
+                // and in the menu bar item's right-click menu.
+                Button(action: openSettings) {
                     Image(systemName: "gearshape")
                 }
-                .menuStyle(.button)
                 .buttonStyle(.borderless)
-                .menuIndicator(.hidden)
                 .fixedSize()
                 .foregroundStyle(.secondary)
-                .help("Settings and Quit")
-                .accessibilityLabel("Settings and Quit")
+                .help("Settings")
+                .accessibilityLabel("Settings")
             }
 
             ProgressRing(progress: timer.progress, tint: timer.phase.isBreak ? .teal : .accentColor,
@@ -96,21 +100,6 @@ struct TimerView: View {
 
     private var needsFocusSetup: Bool {
         (settings.silenceDuringBreak || settings.silenceDuringFocus) && !timer.focus.shortcutsInstalled
-    }
-
-    /// The standard About panel; name, version, icon and copyright come from Info.plist.
-    private static func showAbout() {
-        let link = "https://github.com/haeringer/pomotide"
-        let credits = NSMutableAttributedString(
-            string: "github.com/haeringer/pomotide",
-            attributes: [.link: URL(string: link)!, .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)])
-        let style = NSMutableParagraphStyle()
-        style.alignment = .center
-        credits.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: credits.length))
-        // A menu bar app is not active, so the panel would otherwise open behind other windows.
-        NSApp.activate()
-        // An empty build version hides the "(0.2.0)" macOS would repeat after the version.
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits, .version: ""])
     }
 }
 
@@ -230,4 +219,25 @@ struct RoundDots: View {
         }
         .accessibilityLabel("\(done) of \(total) sessions until long break")
     }
+}
+
+/// About and Quit, used by the settings and the right-click menu.
+@MainActor
+enum AppActions {
+    /// The standard About panel; name, version, icon and copyright come from Info.plist.
+    static func showAbout() {
+        let link = "https://github.com/haeringer/pomotide"
+        let credits = NSMutableAttributedString(
+            string: "github.com/haeringer/pomotide",
+            attributes: [.link: URL(string: link)!, .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)])
+        let style = NSMutableParagraphStyle()
+        style.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: credits.length))
+        // A menu bar app is not active, so the panel would otherwise open behind other windows.
+        NSApp.activate()
+        // An empty build version hides the "(0.2.0)" macOS would repeat after the version.
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits, .version: ""])
+    }
+
+    static func quit() { NSApp.terminate(nil) }
 }

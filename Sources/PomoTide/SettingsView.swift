@@ -83,6 +83,11 @@ struct SettingsView: View {
                             .foregroundStyle(.orange)
                     }
                     Toggle("Show time in menu bar", isOn: $settings.showTimeInMenuBar)
+                    // About is in the menu bar item's right-click menu; Quit is here as well,
+                    // since not everyone thinks of right-clicking.
+                    LabeledContent("Quit PomoTide") {
+                        Button("Quit", action: AppActions.quit)
+                    }
                 }
             }
             .formStyle(.grouped)

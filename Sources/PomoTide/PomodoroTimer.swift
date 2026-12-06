@@ -39,6 +39,8 @@ final class PomodoroTimer {
     private let hotKey = HotKey()
     /// False if another app already uses the shortcut.
     private(set) var hotKeyAvailable = true
+    /// Called when a phase waits to be started, to show PomoTide.
+    @ObservationIgnored var onWaiting: (() -> Void)?
     private let ticker = TickPlayer()
     private let breakSound = BreakSoundPlayer()
     private let transition = TransitionPlayer()
@@ -217,6 +219,7 @@ final class PomodoroTimer {
             breakSound.stop()
             players.forEach { $0.pause() }
             focus.set(false)
+            onWaiting?()
             return
         }
         applyEffects(tickFadeIn: tickFadeIn)
